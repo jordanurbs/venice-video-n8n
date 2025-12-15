@@ -1,0 +1,1292 @@
+{
+  "name": "Venice API Video Generation",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "5c1bc640-190e-43e1-aac0-231b2ac05db1",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1520,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7e2e0be8-3d9d-44be-9ba3-a4be771a238a",
+              "name": "api_key",
+              "value": "YOUR_VENICE_API_KEY",
+              "type": "string"
+            },
+            {
+              "id": "b48e025e-b0d8-49b9-9daf-1b8cd9a087bd",
+              "name": "prompt",
+              "value": "A futuristic cyberpunk city at night with neon lights and flying cars",
+              "type": "string"
+            },
+            {
+              "id": "5f973f28-4c8d-4209-979a-5116b864aeaa",
+              "name": "model",
+              "value": "wan-2.5-preview-text-to-video",
+              "type": "string"
+            },
+            {
+              "id": "6e62a262-08c5-467c-80ad-e14f94f128e9",
+              "name": "duration",
+              "value": "5s",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bd1a2ee0-b1f7-4114-8cf3-6d41892298f3",
+      "name": "Set Parameters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1328,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.venice.ai/api/v1/video/queue",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.api_key }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"{{ $json.model }}\",\n  \"prompt\": \"{{ $json.prompt }}\",\n  \"duration\": \"{{ $json.duration }}\"\n}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "49ec8647-d1de-42d1-917f-71907c36dd4f",
+      "name": "Queue Video Job",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1104,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "db166dbf-4d21-40f3-a1fc-626196ea5aeb",
+              "name": "api_key",
+              "value": "={{ $('Set Parameters').item.json.api_key }}",
+              "type": "string"
+            },
+            {
+              "id": "44287e7d-440a-4bf4-8d77-00df7099a523",
+              "name": "queue_id",
+              "value": "={{ $json.body.queue_id }}",
+              "type": "string"
+            },
+            {
+              "id": "1e31a84d-4ec0-44b5-85bd-ef5171682959",
+              "name": "model",
+              "value": "={{ $json.body.model }}",
+              "type": "string"
+            },
+            {
+              "id": "542b5cac-8c2b-496b-b3a8-93f67035a19f",
+              "name": "status",
+              "value": "IN_PROGRESS",
+              "type": "string"
+            },
+            {
+              "id": "a2b96d47-098a-4df0-9eef-7b52a36ac346",
+              "name": "poll_count",
+              "value": "0",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4d10e907-5a54-4855-9f63-b3eb83d41df0",
+      "name": "Extract Queue Info",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -880,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "id": "e1a3628e-97e6-4ff3-abba-42f680bcf91d",
+      "name": "Wait 10 Seconds",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -656,
+        208
+      ],
+      "webhookId": "561ca0d1-3c83-406e-9604-f68944e72eb3"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.venice.ai/api/v1/video/retrieve",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.api_key }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"{{ $json.model }}\",\n  \"queue_id\": \"{{ $json.queue_id }}\",\n  \"delete_media_on_completion\": false\n}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "37de68fe-5573-44dd-9ff3-f178379c7050",
+      "name": "Check Video Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -448,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "99d6e5ed-12c1-4599-a83c-92821e1ce472",
+              "leftValue": "={{ $json.headers['content-type'] }}",
+              "rightValue": "video/mp4",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "01a448d2-60c6-46d3-bf84-926d5603a44a",
+      "name": "Video Ready?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "321e4f87-b77d-4e7b-a273-5ba9088ea023",
+              "name": "api_key",
+              "value": "={{ $('Set Parameters').item.json.api_key }}",
+              "type": "string"
+            },
+            {
+              "id": "225158ce-a1aa-445f-9f42-49a25a861b8c",
+              "name": "queue_id",
+              "value": "={{ $('Extract Queue Info').item.json.queue_id }}",
+              "type": "string"
+            },
+            {
+              "id": "d177c28e-b35d-4410-b6f7-3d41b84e94ac",
+              "name": "model",
+              "value": "={{ $('Extract Queue Info').item.json.model }}",
+              "type": "string"
+            },
+            {
+              "id": "3648cfcd-5150-4def-9d04-25478da5b476",
+              "name": "status",
+              "value": "={{ $json.body.status || 'IN_PROGRESS' }}",
+              "type": "string"
+            },
+            {
+              "id": "4174d792-4216-4051-9154-2d91c50579fd",
+              "name": "poll_count",
+              "value": "={{ Number($('Extract Queue Info').item.json.poll_count) + 1 }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ec79797d-87cd-4211-89b9-81f2a1308d12",
+      "name": "Update Poll Count",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        0,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "5e5a44ba-d6e1-4fb3-ac34-8122fd794102",
+              "leftValue": "={{ $json.poll_count }}",
+              "rightValue": 60,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "dbb0029f-ec0c-4b0b-91df-b2ee3a444d98",
+      "name": "Max Polls Reached?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        224,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.venice.ai/api/v1/video/retrieve",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Set Parameters').item.json.api_key }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"{{ $('Extract Queue Info').item.json.model }}\",\n  \"queue_id\": \"{{ $('Extract Queue Info').item.json.queue_id }}\",\n  \"delete_media_on_completion\": false\n}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "21fa10c3-48b5-4e31-a2c9-ae69ebbef6a4",
+      "name": "Download Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.venice.ai/api/v1/video/complete",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Set Parameters').item.json.api_key }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"{{ $('Extract Queue Info').item.json.model }}\",\n  \"queue_id\": \"{{ $('Extract Queue Info').item.json.queue_id }}\"\n}",
+        "options": {}
+      },
+      "id": "84aa6a4b-f06b-4c59-a667-e1e796b0fcf3",
+      "name": "Cleanup",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5b93e4de-831b-48e5-a48a-e0c0c209fa55",
+              "name": "result",
+              "value": "Video generated and downloaded successfully!",
+              "type": "string"
+            },
+            {
+              "id": "bcea33b5-6536-45d9-a95e-88c188608418",
+              "name": "queue_id",
+              "value": "={{ $('Extract Queue Info').item.json.queue_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "d2814976-5343-49dd-9991-83b5a027819f",
+      "name": "Success",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e462c934-ed8e-452e-ba64-a5939236faa9",
+              "name": "error",
+              "value": "Timeout: Video generation exceeded maximum poll attempts (10 minutes)",
+              "type": "string"
+            },
+            {
+              "id": "23fdf0bf-1fc9-42b3-820d-b2d4f091a307",
+              "name": "queue_id",
+              "value": "={{ $json.queue_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2ed66222-08d5-4834-b10d-3e01ab69c5bf",
+      "name": "Timeout Error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.venice.ai/api/v1/images/generations",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.api_key }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"{{ $json.image_model }}\",\n  \"prompt\": \"{{ $json.image_prompt }}\",\n  \"n\": 1,\n  \"size\": \"{{ $json.image_size }}\",\n  \"response_format\": \"url\"\n}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "3d28337f-dc56-4679-b511-c50484d678f2",
+      "name": "Generate Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1264,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fd059682-056b-4ab6-bf79-41124da1034e",
+              "name": "api_key",
+              "value": "={{ $('Set Parameters1').item.json.api_key }}",
+              "type": "string"
+            },
+            {
+              "id": "4ab142de-9514-4afc-abe4-05ced1c41980",
+              "name": "image_url",
+              "value": "={{ $json.body.data[0].url }}",
+              "type": "string"
+            },
+            {
+              "id": "1b4a5db5-556d-4fef-a2a4-d2da23cdb1bb",
+              "name": "video_prompt",
+              "value": "={{ $('Set Parameters1').item.json.video_prompt }}",
+              "type": "string"
+            },
+            {
+              "id": "8e13f4ba-dee1-4025-b503-5391f9a57fc8",
+              "name": "video_model",
+              "value": "={{ $('Set Parameters1').item.json.video_model }}",
+              "type": "string"
+            },
+            {
+              "id": "8a44377c-68ed-4c34-89ae-ac4421365efd",
+              "name": "duration",
+              "value": "={{ $('Set Parameters1').item.json.duration }}",
+              "type": "string"
+            },
+            {
+              "id": "5973cffb-3918-4d40-b970-8022e452fdca",
+              "name": "aspect_ratio",
+              "value": "={{ $('Set Parameters1').item.json.aspect_ratio }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0d7d7fef-61a6-4f78-95c3-7a94b7409d75",
+      "name": "Extract Image URL",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1040,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "be3dc2c2-4a92-46a0-8623-1041639e6fef",
+              "name": "api_key",
+              "value": "YOUR_VENICE_API_KEY",
+              "type": "string"
+            },
+            {
+              "id": "fcb64406-c925-437d-ac19-5518055b7d0b",
+              "name": "image_prompt",
+              "value": "A majestic dragon perched on a mountain peak at sunset, photorealistic, 8k, cinematic lighting",
+              "type": "string"
+            },
+            {
+              "id": "c0491983-0f49-4287-92c4-5c9d19af2b4a",
+              "name": "video_prompt",
+              "value": "The dragon spreads its wings and breathes fire into the sky, epic cinematic movement",
+              "type": "string"
+            },
+            {
+              "id": "88f4df94-39d0-4218-a705-18e9c31dbfb8",
+              "name": "image_model",
+              "value": "qwen-image",
+              "type": "string"
+            },
+            {
+              "id": "82f93502-c8e1-47cc-9d95-ea92366ee09f",
+              "name": "video_model",
+              "value": "kling-2.6-pro-image-to-video",
+              "type": "string"
+            },
+            {
+              "id": "b01254e6-5a46-47cf-b96c-2a36cede9239",
+              "name": "duration",
+              "value": "5s",
+              "type": "string"
+            },
+            {
+              "id": "b602f0f6-5758-4460-9370-4ab682ba42e3",
+              "name": "image_size",
+              "value": "1024x1024",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "babddad9-877a-481a-95b6-bd8858f101ad",
+      "name": "Set Parameters1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1488,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.venice.ai/api/v1/video/queue",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.api_key }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"{{ $json.video_model }}\",\n  \"prompt\": \"{{ $json.video_prompt }}\",\n  \"image_url\": \"{{ $json.image_url }}\",\n  \"duration\": \"{{ $json.duration }}\"\n}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "f3d03f72-cda6-45ac-9ec7-242e611d0c52",
+      "name": "Queue Video Job1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -816,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "036d069c-d226-4d5e-b529-a6ee56cc8214",
+              "name": "api_key",
+              "value": "={{ $('Set Parameters1').item.json.api_key }}",
+              "type": "string"
+            },
+            {
+              "id": "95835e48-cdf9-4aab-9134-05c9740e1560",
+              "name": "queue_id",
+              "value": "={{ $json.body.queue_id }}",
+              "type": "string"
+            },
+            {
+              "id": "493c736b-ab8b-46b0-b386-45ff5b003313",
+              "name": "model",
+              "value": "={{ $json.body.model }}",
+              "type": "string"
+            },
+            {
+              "id": "74407ee5-570d-4741-a446-a63891c984dd",
+              "name": "image_url",
+              "value": "={{ $('Extract Image URL').item.json.image_url }}",
+              "type": "string"
+            },
+            {
+              "id": "ada877b1-251a-4c2c-ac76-ba31e6d1bffb",
+              "name": "status",
+              "value": "IN_PROGRESS",
+              "type": "string"
+            },
+            {
+              "id": "913039bd-991e-4fc6-bcd0-18f16b18b00a",
+              "name": "poll_count",
+              "value": "0",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9ee9edb5-8cca-4ffb-b272-3a6e1e08a764",
+      "name": "Extract Queue Info1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -608,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "id": "9bce45d8-b874-45e2-8790-03e473d1ddd4",
+      "name": "Wait 10 Seconds1",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -384,
+        1456
+      ],
+      "webhookId": "9d0eee63-43c1-4134-8da8-ec37cf34275b"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.venice.ai/api/v1/video/retrieve",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.api_key }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"{{ $json.model }}\",\n  \"queue_id\": \"{{ $json.queue_id }}\",\n  \"delete_media_on_completion\": false\n}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "0dc7b9d7-7315-45f4-a24b-b93047589fd8",
+      "name": "Check Video Status1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -160,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "f44f7ddd-b23f-4ece-b4f2-96b35985a99e",
+              "leftValue": "={{ $json.headers['content-type'] }}",
+              "rightValue": "video/mp4",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1caf294-aedb-43d7-b0fc-ea1bf1c8a6c3",
+      "name": "Video Ready?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        64,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1b51821f-40c2-4a44-aa55-74b0e595650d",
+              "name": "api_key",
+              "value": "={{ $('Set Parameters1').item.json.api_key }}",
+              "type": "string"
+            },
+            {
+              "id": "0f52aa2d-7614-4503-ba15-27754a14db5e",
+              "name": "queue_id",
+              "value": "={{ $('Extract Queue Info1').item.json.queue_id }}",
+              "type": "string"
+            },
+            {
+              "id": "f44f7d74-dca1-4359-ac1d-955d726a7824",
+              "name": "model",
+              "value": "={{ $('Extract Queue Info1').item.json.model }}",
+              "type": "string"
+            },
+            {
+              "id": "a3bc8e22-2c74-49fc-b7ed-4f3feebcbca5",
+              "name": "status",
+              "value": "={{ $json.body.status || 'IN_PROGRESS' }}",
+              "type": "string"
+            },
+            {
+              "id": "8e1e0b00-0538-4997-a607-74d8de77f6aa",
+              "name": "poll_count",
+              "value": "={{ Number($('Extract Queue Info1').item.json.poll_count) + 1 }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5b26a5e9-623e-4712-9f99-5d83c5849241",
+      "name": "Update Poll Count1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        272,
+        1648
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c749409d-0acd-4dca-bd22-a0c62b1682e0",
+              "leftValue": "={{ $json.poll_count }}",
+              "rightValue": 60,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e455897e-57a6-4aa2-805e-7361180cf474",
+      "name": "Max Polls Reached?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        496,
+        1648
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.venice.ai/api/v1/video/retrieve",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Set Parameters1').item.json.api_key }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"{{ $('Extract Queue Info1').item.json.model }}\",\n  \"queue_id\": \"{{ $('Extract Queue Info1').item.json.queue_id }}\",\n  \"delete_media_on_completion\": false\n}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "977e47cb-42fe-4808-865a-83ce6e86fc49",
+      "name": "Download Video1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        272,
+        1248
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.venice.ai/api/v1/video/complete",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Set Parameters1').item.json.api_key }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"{{ $('Extract Queue Info1').item.json.model }}\",\n  \"queue_id\": \"{{ $('Extract Queue Info1').item.json.queue_id }}\"\n}",
+        "options": {}
+      },
+      "id": "6ea727b0-6ee3-4f81-afc4-83b901437cbf",
+      "name": "Cleanup1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        496,
+        1248
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f6bdbffd-bbe5-457f-b9a2-82d9651dd58f",
+              "name": "result",
+              "value": "Image-to-Video generated successfully!",
+              "type": "string"
+            },
+            {
+              "id": "614a1214-82fb-46b4-84e8-1d3ff9c6a775",
+              "name": "queue_id",
+              "value": "={{ $('Extract Queue Info1').item.json.queue_id }}",
+              "type": "string"
+            },
+            {
+              "id": "d39e7e5a-ba1e-4803-b030-0dec6bcecc40",
+              "name": "source_image",
+              "value": "={{ $('Extract Image URL').item.json.image_url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "b1ba2584-652d-4e75-b0b7-262a24df84d7",
+      "name": "Success1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        1248
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1a8a935f-f242-45fc-af04-34132f0b5787",
+              "name": "error",
+              "value": "Timeout: Video generation exceeded maximum poll attempts (10 minutes)",
+              "type": "string"
+            },
+            {
+              "id": "dc3f7e93-a5aa-45b8-b9fd-2de876ba8d38",
+              "name": "queue_id",
+              "value": "={{ $json.queue_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "71b6076a-f48c-44eb-9ae3-2506dfca51a4",
+      "name": "Timeout Error1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        1856
+      ]
+    },
+    {
+      "parameters": {
+        "content": "# Image-to-Video\n(don't forget to add a trigger!)",
+        "height": 1152,
+        "width": 2736,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1664,
+        1040
+      ],
+      "id": "4dbd6689-50f0-4af6-9a32-c6cef4ea0b20",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "# Text-to-Video",
+        "height": 976,
+        "width": 2480,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1664,
+        -128
+      ],
+      "id": "b2632671-7c26-45a4-9656-a6ec723883de",
+      "name": "Sticky Note1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Parameters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Parameters": {
+      "main": [
+        [
+          {
+            "node": "Queue Video Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Queue Video Job": {
+      "main": [
+        [
+          {
+            "node": "Extract Queue Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Queue Info": {
+      "main": [
+        [
+          {
+            "node": "Wait 10 Seconds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 10 Seconds": {
+      "main": [
+        [
+          {
+            "node": "Check Video Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Video Status": {
+      "main": [
+        [
+          {
+            "node": "Video Ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video Ready?": {
+      "main": [
+        [
+          {
+            "node": "Download Video",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Poll Count",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Poll Count": {
+      "main": [
+        [
+          {
+            "node": "Max Polls Reached?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Max Polls Reached?": {
+      "main": [
+        [
+          {
+            "node": "Wait 10 Seconds",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Timeout Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Video": {
+      "main": [
+        [
+          {
+            "node": "Cleanup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cleanup": {
+      "main": [
+        [
+          {
+            "node": "Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Image": {
+      "main": [
+        [
+          {
+            "node": "Extract Image URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Image URL": {
+      "main": [
+        [
+          {
+            "node": "Queue Video Job1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Parameters1": {
+      "main": [
+        [
+          {
+            "node": "Generate Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Queue Video Job1": {
+      "main": [
+        [
+          {
+            "node": "Extract Queue Info1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Queue Info1": {
+      "main": [
+        [
+          {
+            "node": "Wait 10 Seconds1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 10 Seconds1": {
+      "main": [
+        [
+          {
+            "node": "Check Video Status1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Video Status1": {
+      "main": [
+        [
+          {
+            "node": "Video Ready?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video Ready?1": {
+      "main": [
+        [
+          {
+            "node": "Download Video1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Poll Count1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Poll Count1": {
+      "main": [
+        [
+          {
+            "node": "Max Polls Reached?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Max Polls Reached?1": {
+      "main": [
+        [
+          {
+            "node": "Wait 10 Seconds1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Timeout Error1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Video1": {
+      "main": [
+        [
+          {
+            "node": "Cleanup1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cleanup1": {
+      "main": [
+        [
+          {
+            "node": "Success1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "b022e564-0833-42d2-8605-1d110d424b5c",
+  "meta": {
+    "instanceId": "9b24fa27e95a0f300e887c68ec13244b714fc607092e9874698b1673f91aa186"
+  },
+  "id": "zUXO1fjWRdP3JBQt",
+  "tags": []
+}
